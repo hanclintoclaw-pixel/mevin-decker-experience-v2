@@ -783,6 +783,16 @@ function alertAtmosphereLabel(atmosphereState: AlertAtmosphereState) {
   return 'Normal'
 }
 
+function alertGlitchMessage(atmosphereState: AlertAtmosphereState) {
+  if (atmosphereState === 'near-passive') return 'HOST WATCHDOGS STIRRING // SECURITY TALLY RISING'
+  if (atmosphereState === 'passive') return 'PASSIVE ALERT // HOST SUSPICIOUS'
+  if (atmosphereState === 'near-active') return 'ACTIVE ALERT IMMINENT // TRACE PRESSURE ESCALATING'
+  if (atmosphereState === 'active') return 'ACTIVE ALERT // COUNTERMEASURES ONLINE'
+  if (atmosphereState === 'near-shutdown') return 'SYSTEM LOCKDOWN IMMINENT // JACK OUT WINDOW CLOSING'
+  if (atmosphereState === 'shutdown') return 'HOST SHUTDOWN // DUMPSHOCK RISK'
+  return ''
+}
+
 function AlertAtmosphere({ state, securityTally, shutdownTally }: { state: AlertAtmosphereState; securityTally: number; shutdownTally: number }) {
   if (state === 'normal') return null
   return <div className={`alert-atmosphere alert-atmosphere-${state}`} aria-hidden="true">
@@ -791,6 +801,14 @@ function AlertAtmosphere({ state, securityTally, shutdownTally }: { state: Alert
     <div className="alert-static" />
     <div className="alert-vignette" />
     <div className="alert-readout"><span>{alertAtmosphereLabel(state)}</span><strong>{securityTally}/{shutdownTally}</strong></div>
+  </div>
+}
+
+function AlertGlitchBanner({ state }: { state: AlertAtmosphereState }) {
+  const message = alertGlitchMessage(state)
+  if (!message) return null
+  return <div className={`alert-glitch-banner alert-glitch-${state}`} role="status" aria-live="polite">
+    <span className="glitch-text" data-text={message}>{message}</span>
   </div>
 }
 
@@ -1080,6 +1098,7 @@ function App() {
   const passiveAlertAt = Math.ceil(shutdownTally / 3)
   const activeAlertAt = Math.ceil((shutdownTally * 2) / 3)
   const nextSheaf = nextSecurityEvent(host, crawl)
+  const tallyStatusText = runEnd ? 'Run over' : pendingThreat ? `Checkpoint: ${pendingThreat.label}` : nextSheaf ? `Next: ${nextSheaf.threshold} ${nextSheaf.label}` : 'End / GM escalation'
   const selectedChoice = currentChoices[selectedChoiceIndex]
   const selectedChoiceGate = selectedChoice ? choiceGates[choiceKey(currentNode.id, selectedChoiceIndex)] : undefined
   const selectedAdvantageTotals = selectedChoice?.testId ? advantageTotals(advantages, selectedChoice.testId) : { diceBonus: 0, targetNumberModifier: 0, requiredSuccessModifier: 0 }
@@ -1539,6 +1558,7 @@ function App() {
   return (
     <main className={`crawl-shell atmosphere-${atmosphereState}`}>
       <AlertAtmosphere state={atmosphereState} securityTally={crawl.securityTally} shutdownTally={shutdownTally} />
+      <AlertGlitchBanner state={atmosphereState} />
       <header className="crawl-hero">
         <div>
           <p className="kicker">FICTIONAL MATRIX CRAWL // SR3 TABLE AID</p>
@@ -1580,7 +1600,7 @@ function App() {
       <section className="status-grid">
         <article><span>Deck</span><strong>{deck.sourceName}</strong><small>{deck.handle} · DF {effectiveDetectionFactor}{dfPoolReserve > 0 ? ` (${deck.detectionFactor}+${effectiveDetectionFactor - deck.detectionFactor})` : ''} · Pool {effectiveHackingPool}/{hackingPoolAvailable} free, {totalCommittedPool} committed</small></article>
         <article><span>Matrix host</span><strong>{host.name}</strong><small>{host.securityCode.toUpperCase()}-{host.securityValue}</small></article>
-        <article className={`tally-card tally-${atmosphereState}`}><span>Tally</span><strong>{crawl.securityTally}/{shutdownTally}</strong><small>{runEnd ? 'Run over' : pendingThreat ? `Checkpoint: ${pendingThreat.label}` : nextSheaf ? `Next: ${nextSheaf.threshold} ${nextSheaf.label}` : 'End / GM escalation'}</small></article>
+        <article className={`tally-card tally-${atmosphereState}`}><span>Tally</span><strong className="glitch-text" data-text={`${crawl.securityTally}/${shutdownTally}`}>{crawl.securityTally}/{shutdownTally}</strong><small className="glitch-text-subtle" data-text={tallyStatusText}>{tallyStatusText}</small></article>
         <article><span>Location</span><strong>{runEnd ? runEnd.title : currentNode.title}</strong><small>{activeThreats.length ? `${activeThreats.length} active threat(s)` : deferredThreats.length ? `${deferredThreats.length} suppressed IC queued` : currentNode.kind}</small></article>
       </section>
 
@@ -1609,7 +1629,7 @@ function App() {
       <section className="crawl-layout">
         <section className={`node-card ${!runEnd && alertState !== 'normal' ? `alert-${alertState}` : ''}`}>
           <p className="kicker">Current node</p>
-          <h2>{currentNode.title}</h2>
+          <h2 className={atmosphereState === 'active' || atmosphereState === 'near-shutdown' || atmosphereState === 'shutdown' ? 'node-title-glitch' : undefined} data-text={currentNode.title}>{currentNode.title}</h2>
           <p>{currentNode.description}</p>
           {paydataTool && <section className="paydata-broker-panel">
             <div>
