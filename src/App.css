@@ -49,7 +49,110 @@ label { color: #7ee7ff; display: block; font-size: 0.78rem; letter-spacing: 0.12
 .file-button { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .file-button input { display: none; }
 
-.crawl-shell { width: min(1500px, calc(100vw - 2rem)); margin: 0 auto; padding: 1.25rem 0 3rem; }
+.crawl-shell { position: relative; z-index: 1; width: min(1500px, calc(100vw - 2rem)); margin: 0 auto; padding: 1.25rem 0 3rem; }
+.crawl-shell > :not(.alert-atmosphere) { position: relative; z-index: 1; }
+.alert-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.alert-atmosphere > * { position: absolute; inset: 0; }
+.alert-glow {
+  opacity: 0.82;
+  animation: atmosphere-breathe 3.8s ease-in-out infinite;
+}
+.alert-atmosphere-near-passive .alert-glow {
+  background:
+    radial-gradient(circle at 50% 20%, rgba(255, 189, 89, 0.16), transparent 32rem),
+    radial-gradient(circle at 16% 82%, rgba(255, 227, 122, 0.10), transparent 28rem);
+}
+.alert-atmosphere-passive .alert-glow {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 189, 89, 0.30), transparent 36rem),
+    linear-gradient(135deg, rgba(255, 189, 89, 0.10), transparent 48%, rgba(255, 209, 102, 0.08));
+}
+.alert-atmosphere-near-active .alert-glow {
+  background:
+    radial-gradient(circle at 48% 18%, rgba(255, 111, 166, 0.22), transparent 34rem),
+    radial-gradient(circle at 78% 80%, rgba(255, 189, 89, 0.18), transparent 28rem);
+  animation: atmosphere-breathe 2.3s ease-in-out infinite;
+}
+.alert-atmosphere-active .alert-glow,
+.alert-atmosphere-near-shutdown .alert-glow,
+.alert-atmosphere-shutdown .alert-glow {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 45, 94, 0.34), transparent 38rem),
+    linear-gradient(135deg, rgba(255, 111, 166, 0.16), transparent 46%, rgba(255, 45, 94, 0.14));
+  animation: atmosphere-breathe 1.7s ease-in-out infinite;
+}
+.alert-scanlines {
+  opacity: 0.18;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(245, 240, 255, 0.15) 3px 4px);
+  animation: scanline-drift 1.8s linear infinite;
+}
+.alert-static {
+  opacity: 0;
+  background:
+    repeating-radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, transparent 0 14px, rgba(126, 231, 255, 0.07) 14px 15px);
+  animation: static-flicker 0.26s steps(2, end) infinite;
+}
+.alert-atmosphere-near-passive .alert-static { opacity: 0.10; }
+.alert-atmosphere-passive .alert-static { opacity: 0.08; }
+.alert-atmosphere-near-active .alert-static { opacity: 0.20; }
+.alert-atmosphere-active .alert-static { opacity: 0.16; }
+.alert-atmosphere-near-shutdown .alert-static,
+.alert-atmosphere-shutdown .alert-static { opacity: 0.30; animation-duration: 0.18s; }
+.alert-vignette {
+  box-shadow: inset 0 0 12rem rgba(8, 5, 20, 0.64);
+}
+.alert-atmosphere-passive .alert-vignette { box-shadow: inset 0 0 10rem rgba(255, 189, 89, 0.13), inset 0 0 14rem rgba(8, 5, 20, 0.66); }
+.alert-atmosphere-active .alert-vignette,
+.alert-atmosphere-near-shutdown .alert-vignette,
+.alert-atmosphere-shutdown .alert-vignette { box-shadow: inset 0 0 11rem rgba(255, 45, 94, 0.20), inset 0 0 15rem rgba(8, 5, 20, 0.70); }
+.alert-readout {
+  inset: auto 1.25rem 1.25rem auto;
+  width: fit-content;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(255, 189, 89, 0.45);
+  border-radius: 12px;
+  background: rgba(8, 5, 20, 0.72);
+  color: #ffdf8a;
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  box-shadow: 0 0 30px rgba(255, 189, 89, 0.18);
+  animation: alert-readout-pop 0.7s ease-out both;
+}
+.alert-readout span { font-size: 0.62rem; }
+.alert-readout strong { font-size: 0.95rem; }
+.alert-atmosphere-active .alert-readout,
+.alert-atmosphere-near-shutdown .alert-readout,
+.alert-atmosphere-shutdown .alert-readout {
+  border-color: rgba(255, 111, 166, 0.58);
+  color: #ffb3cf;
+  box-shadow: 0 0 34px rgba(255, 111, 166, 0.24);
+}
+.atmosphere-near-active .crawl-hero,
+.atmosphere-active .crawl-hero,
+.atmosphere-near-shutdown .crawl-hero,
+.atmosphere-shutdown .crawl-hero { animation: hero-glitch 4.5s steps(1, end) infinite; }
+.tally-card.tally-near-passive,
+.tally-card.tally-passive {
+  border-color: rgba(255, 189, 89, 0.62);
+  box-shadow: 0 0 28px rgba(255, 189, 89, 0.18);
+}
+.tally-card.tally-near-active,
+.tally-card.tally-active,
+.tally-card.tally-near-shutdown,
+.tally-card.tally-shutdown {
+  border-color: rgba(255, 111, 166, 0.72);
+  box-shadow: 0 0 34px rgba(255, 111, 166, 0.24);
+}
 .crawl-hero {
   display: flex;
   justify-content: space-between;
@@ -439,12 +542,56 @@ h2 { margin: 0 0 0.8rem; }
   50% { opacity: 1; transform: scale(1.08); }
 }
 
+@keyframes atmosphere-breathe {
+  0%, 100% { opacity: 0.56; transform: scale(1); filter: saturate(1); }
+  50% { opacity: 0.95; transform: scale(1.04); filter: saturate(1.35); }
+}
+
+@keyframes scanline-drift {
+  from { transform: translateY(-8px); }
+  to { transform: translateY(8px); }
+}
+
+@keyframes static-flicker {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(7px, -5px); }
+  50% { transform: translate(-5px, 3px); }
+  75% { transform: translate(3px, 6px); }
+  100% { transform: translate(-7px, -2px); }
+}
+
+@keyframes alert-readout-pop {
+  0% { opacity: 0; transform: translateY(0.6rem) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hero-glitch {
+  0%, 88%, 100% { transform: translate(0, 0); filter: none; }
+  89% { transform: translate(1px, -1px); filter: hue-rotate(12deg); }
+  90% { transform: translate(-2px, 1px); filter: hue-rotate(-18deg); }
+  91% { transform: translate(0, 0); filter: none; }
+}
+
 @keyframes roll-pop {
   0% { opacity: 0; transform: scale(0.86) translateY(0.5rem); filter: blur(4px); }
   14% { opacity: 1; transform: scale(1.05) translateY(0); filter: blur(0); }
   28% { transform: scale(1); }
   78% { opacity: 1; }
   100% { opacity: 0.82; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-glow,
+  .alert-scanlines,
+  .alert-static,
+  .alert-readout,
+  .atmosphere-near-active .crawl-hero,
+  .atmosphere-active .crawl-hero,
+  .atmosphere-near-shutdown .crawl-hero,
+  .atmosphere-shutdown .crawl-hero {
+    animation: none;
+  }
+  .alert-static { opacity: 0.04; }
 }
 
 @media (max-width: 1050px) {

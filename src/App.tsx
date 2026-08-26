@@ -76,6 +76,7 @@ interface FlowNode {
 type ThreatType = 'probe' | 'trace' | 'scramble' | 'tarBaby' | 'killer' | 'blaster' | 'sparky' | 'black' | 'psychotropic' | 'generic'
 type RunEndKind = 'gracefulLogoff' | 'emergencyJackOut' | 'iconCrashed' | 'traceCompleted' | 'blackIcHarm' | 'psychotropicHarm' | 'objectiveComplete' | 'shutdownDumpshock' | 'failedJackoutDumpshock'
 type AlertState = 'normal' | 'passive' | 'active' | 'shutdown'
+type AlertAtmosphereState = AlertState | 'near-passive' | 'near-active' | 'near-shutdown'
 type PaydataQuality = 'clean' | 'partial' | 'messy' | 'hot'
 type PaydataSaleMode = 'quickBuyout' | 'havenListing' | 'blindAuction' | 'quarantine'
 
@@ -758,6 +759,41 @@ function alertLabel(alertState: AlertState) {
   return 'Normal'
 }
 
+function alertAtmosphereForTally(securityTally: number, shutdownTally: number): AlertAtmosphereState {
+  const passiveAt = Math.ceil(shutdownTally / 3)
+  const activeAt = Math.ceil((shutdownTally * 2) / 3)
+  const warningBand = Math.max(2, Math.ceil(shutdownTally * 0.08))
+
+  if (securityTally >= shutdownTally) return 'shutdown'
+  if (shutdownTally - securityTally <= warningBand) return 'near-shutdown'
+  if (securityTally >= activeAt) return 'active'
+  if (activeAt - securityTally <= warningBand && securityTally >= passiveAt) return 'near-active'
+  if (securityTally >= passiveAt) return 'passive'
+  if (passiveAt - securityTally <= warningBand && securityTally > 0) return 'near-passive'
+  return 'normal'
+}
+
+function alertAtmosphereLabel(atmosphereState: AlertAtmosphereState) {
+  if (atmosphereState === 'near-passive') return 'Alert threshold approaching'
+  if (atmosphereState === 'passive') return 'Passive alert'
+  if (atmosphereState === 'near-active') return 'Active alert imminent'
+  if (atmosphereState === 'active') return 'Active alert'
+  if (atmosphereState === 'near-shutdown') return 'Shutdown imminent'
+  if (atmosphereState === 'shutdown') return 'Host shutdown'
+  return 'Normal'
+}
+
+function AlertAtmosphere({ state, securityTally, shutdownTally }: { state: AlertAtmosphereState; securityTally: number; shutdownTally: number }) {
+  if (state === 'normal') return null
+  return <div className={`alert-atmosphere alert-atmosphere-${state}`} aria-hidden="true">
+    <div className="alert-glow" />
+    <div className="alert-scanlines" />
+    <div className="alert-static" />
+    <div className="alert-vignette" />
+    <div className="alert-readout"><span>{alertAtmosphereLabel(state)}</span><strong>{securityTally}/{shutdownTally}</strong></div>
+  </div>
+}
+
 function sourceThreatId(threat: ThreatCheckpoint) {
   return threat.sourceId ?? threat.id
 }
@@ -1040,6 +1076,7 @@ function App() {
   const maxDfPoolReserve = Math.min(6, Math.max(0, hackingPoolAvailable - lockedPoolDice))
   const shutdownTally = shutdownTallyForHost(host)
   const alertState = alertStateForTally(crawl.securityTally, shutdownTally)
+  const atmosphereState = runEnd ? 'normal' : alertAtmosphereForTally(crawl.securityTally, shutdownTally)
   const passiveAlertAt = Math.ceil(shutdownTally / 3)
   const activeAlertAt = Math.ceil((shutdownTally * 2) / 3)
   const nextSheaf = nextSecurityEvent(host, crawl)
@@ -1500,7 +1537,8 @@ function App() {
   }
 
   return (
-    <main className="crawl-shell">
+    <main className={`crawl-shell atmosphere-${atmosphereState}`}>
+      <AlertAtmosphere state={atmosphereState} securityTally={crawl.securityTally} shutdownTally={shutdownTally} />
       <header className="crawl-hero">
         <div>
           <p className="kicker">FICTIONAL MATRIX CRAWL // SR3 TABLE AID</p>
@@ -1542,7 +1580,7 @@ function App() {
       <section className="status-grid">
         <article><span>Deck</span><strong>{deck.sourceName}</strong><small>{deck.handle} · DF {effectiveDetectionFactor}{dfPoolReserve > 0 ? ` (${deck.detectionFactor}+${effectiveDetectionFactor - deck.detectionFactor})` : ''} · Pool {effectiveHackingPool}/{hackingPoolAvailable} free, {totalCommittedPool} committed</small></article>
         <article><span>Matrix host</span><strong>{host.name}</strong><small>{host.securityCode.toUpperCase()}-{host.securityValue}</small></article>
-        <article><span>Tally</span><strong>{crawl.securityTally}/{shutdownTally}</strong><small>{runEnd ? 'Run over' : pendingThreat ? `Checkpoint: ${pendingThreat.label}` : nextSheaf ? `Next: ${nextSheaf.threshold} ${nextSheaf.label}` : 'End / GM escalation'}</small></article>
+        <article className={`tally-card tally-${atmosphereState}`}><span>Tally</span><strong>{crawl.securityTally}/{shutdownTally}</strong><small>{runEnd ? 'Run over' : pendingThreat ? `Checkpoint: ${pendingThreat.label}` : nextSheaf ? `Next: ${nextSheaf.threshold} ${nextSheaf.label}` : 'End / GM escalation'}</small></article>
         <article><span>Location</span><strong>{runEnd ? runEnd.title : currentNode.title}</strong><small>{activeThreats.length ? `${activeThreats.length} active threat(s)` : deferredThreats.length ? `${deferredThreats.length} suppressed IC queued` : currentNode.kind}</small></article>
       </section>
 
