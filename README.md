@@ -1,5 +1,7 @@
 # Mevin Decker Experience V2
 
+> **Active development version:** Future Mevin Decker Experience feature work should happen here by default. V1 is frozen at [Mevin Decker Experience V1](https://hanclintoclaw-pixel.github.io/mevin-decker-experience/) / `/Users/hanclaw/claw/projects/cindylou/mevin-decker-experience` unless the user explicitly asks to change or unfreeze V1.
+
 A V2 clone of the branching, fictional Shadowrun 3rd Edition Matrix-host flowchart scene tool for Mevin. It is meant for live table use: load a scenario JSON profile, click through connected node/encounter cards, choose from focused featured actions, roll provisional SR3-inspired table checks, update Security Tally, and reveal new route branches only when the decker succeeds.
 
 ## Data sources
