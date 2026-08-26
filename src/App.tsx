@@ -62,12 +62,21 @@ interface NodeReport {
   include?: ReportInclude
 }
 
+interface NodeNavigation {
+  allowMapJumpTo?: boolean
+  allowMapJumpFrom?: boolean
+  mapJumpRequiresNoThreats?: boolean
+  mapJumpMaxAlert?: AlertState
+  mapJumpDisabledReason?: string
+}
+
 interface FlowNode {
   id: string
   title: string
   kind: string
   description: string
   choices: FlowChoice[]
+  navigation?: NodeNavigation
   advantages?: RunAdvantageDefinition[]
   report?: NodeReport
   tool?: PaydataBrokerTool
@@ -745,6 +754,13 @@ function shutdownTallyForHost(host: HostProfile) {
   return Math.max(host.hostRating * 3, lastSheafThreshold + host.securityValue)
 }
 
+function alertStateRank(alertState: AlertState) {
+  if (alertState === 'shutdown') return 3
+  if (alertState === 'active') return 2
+  if (alertState === 'passive') return 1
+  return 0
+}
+
 function alertStateForTally(securityTally: number, shutdownTally: number): AlertState {
   if (securityTally >= shutdownTally) return 'shutdown'
   if (securityTally >= Math.ceil((shutdownTally * 2) / 3)) return 'active'
@@ -810,6 +826,33 @@ function AlertGlitchBanner({ state }: { state: AlertAtmosphereState }) {
   return <div className={`alert-glitch-banner alert-glitch-${state}`} role="status" aria-live="polite">
     <span className="glitch-text" data-text={message}>{message}</span>
   </div>
+}
+
+function mapJumpBlockReason({
+  targetNode,
+  currentNode,
+  alertState,
+  pendingThreat,
+  activeThreats,
+}: {
+  targetNode: FlowNode
+  currentNode: FlowNode
+  alertState: AlertState
+  pendingThreat?: ThreatCheckpoint
+  activeThreats: ThreatCheckpoint[]
+}) {
+  const sourceNavigation = currentNode.navigation
+  const targetNavigation = targetNode.navigation
+  const defaultReason = targetNavigation?.mapJumpDisabledReason ?? sourceNavigation?.mapJumpDisabledReason ?? 'Map backtracking is blocked from here.'
+  const hasThreatPressure = Boolean(pendingThreat) || activeThreats.length > 0
+
+  if (sourceNavigation?.allowMapJumpFrom === false) return sourceNavigation.mapJumpDisabledReason ?? 'This node seals behind you; use a featured action to leave.'
+  if (targetNavigation?.allowMapJumpTo === false) return targetNavigation.mapJumpDisabledReason ?? 'This node cannot be re-entered from the map.'
+  if ((sourceNavigation?.mapJumpRequiresNoThreats || targetNavigation?.mapJumpRequiresNoThreats) && hasThreatPressure) return defaultReason
+  const maxAlert = targetNavigation?.mapJumpMaxAlert ?? sourceNavigation?.mapJumpMaxAlert
+  if (maxAlert && alertStateRank(alertState) > alertStateRank(maxAlert)) return defaultReason
+
+  return undefined
 }
 
 function sourceThreatId(threat: ThreatCheckpoint) {
@@ -1803,12 +1846,13 @@ function App() {
               const isVisited = crawl.visitedNodeIds.includes(mapNode.node.id)
               const isRevealed = mapNode.node.id === GRACEFUL_LOGOFF_NODE_ID || revealedNodeIds.includes(mapNode.node.id)
               const isLocked = !isCurrent && !isVisited && !isRevealed && hostMap.edges.some((edge) => edge.to === mapNode.node.id && choiceGates[edge.choiceKey]?.state === 'locked')
-              const mapState = isCurrent ? 'current' : isVisited ? 'found' : isRevealed ? 'revealed' : isLocked ? 'locked' : 'hidden'
-              const canJump = isVisited && !isCurrent
-              return <button key={mapNode.node.id} className={`map-node ${mapState}`} style={{ left: `${mapNode.x}%`, top: `${mapNode.y}%` }} disabled={!canJump} onClick={() => setCrawl((current) => ({ ...current, currentNodeId: mapNode.node.id }))}>
+              const jumpBlockReason = isVisited && !isCurrent ? mapJumpBlockReason({ targetNode: mapNode.node, currentNode, alertState, pendingThreat, activeThreats }) : undefined
+              const mapState = isCurrent ? 'current' : jumpBlockReason ? 'sealed' : isVisited ? 'found' : isRevealed ? 'revealed' : isLocked ? 'locked' : 'hidden'
+              const canJump = isVisited && !isCurrent && !jumpBlockReason
+              return <button key={mapNode.node.id} className={`map-node ${mapState}`} style={{ left: `${mapNode.x}%`, top: `${mapNode.y}%` }} disabled={!canJump} onClick={() => canJump && setCrawl((current) => ({ ...current, currentNodeId: mapNode.node.id }))}>
                 <strong>{isLocked ? 'Locked Path' : isRevealed ? mapNode.node.title : `Unknown zone ${mapNode.hiddenIndex}`}</strong>
                 {isLocked && <span className="locked-title">{mapNode.node.title}</span>}
-                <span>{isCurrent ? 'Current location' : isVisited ? 'Found location' : isRevealed ? 'Revealed / not visited' : isLocked ? 'Route burned by failed roll' : 'Hidden zone'}</span>
+                <span>{isCurrent ? 'Current location' : jumpBlockReason ? jumpBlockReason : isVisited ? 'Found location' : isRevealed ? 'Revealed / not visited' : isLocked ? 'Route burned by failed roll' : 'Hidden zone'}</span>
               </button>
             })}
           </div>

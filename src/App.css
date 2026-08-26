@@ -621,15 +621,23 @@ h2 { margin: 0 0 0.8rem; }
 }
 .map-node.hidden strong { color: transparent; text-shadow: 0 0 9px rgba(245, 240, 255, 0.75); }
 .map-node.hidden span { color: #9b8fc2; }
-.map-node.locked {
+.map-node.locked,
+.map-node.sealed {
   border-color: rgba(255, 111, 166, 0.68);
   border-style: solid;
   background: rgba(70, 10, 32, 0.82);
   box-shadow: 0 0 30px rgba(255, 111, 166, 0.22);
   opacity: 0.92;
 }
+.map-node.sealed {
+  border-color: rgba(255, 189, 89, 0.68);
+  background: rgba(72, 43, 10, 0.82);
+  box-shadow: 0 0 30px rgba(255, 189, 89, 0.18);
+}
 .map-node.locked strong { color: #ffd6e6; text-shadow: none; }
 .map-node.locked span { color: #ff8fbd; }
+.map-node.sealed strong { color: #fff0c2; text-shadow: none; }
+.map-node.sealed span { color: #ffdf8a; }
 .map-node.locked .locked-title {
   color: #f5f0ff;
   font-size: 0.82rem;

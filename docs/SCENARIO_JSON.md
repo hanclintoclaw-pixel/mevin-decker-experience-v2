@@ -53,6 +53,7 @@ The Decker Experience loads a fictional Matrix-host scenario from JSON. The camp
 - A successful featured action should either reveal a new node or give a specific decker-facing result, such as customer files, shipping records, camera access, or a note to tell/ask the GM.
 - Final run reports should exclude pure flavor/fluff nodes, but include concrete discoveries, access, paydata, permanent changes, and GM-confirmation results. Use `kind: "confirmation"`, `kind: "reward"`, `kind: "paydata"`, `kind: "permanent-outcome"`, or explicit `report` metadata on concrete result nodes.
 - Nodes may grant run-scoped `advantages`: targeted passcodes, keys, found passwords, or access tokens that modify later rolls.
+- Nodes may include optional `navigation` metadata to restrict map-based backtracking in V2. Omit it for existing behavior: any previously visited node can be clicked on the Host map.
 - Permanent outcomes such as altered records, recurring orders, disabled devices, planted files, or changed access must tell the player to notify the GM. Current-crawl lockouts are not permanent by default; after in-world time passes, the GM may allow a reset and retry.
 - `choice.unlockSuccesses` is optional and raises the success threshold for harder routes. Omit it for the default 1-success gate.
 - `choice.targetNumber` and `choice.securityValue` are optional per-choice overrides for hidden/deeper layers that are harder than the outer Host default.
@@ -104,6 +105,36 @@ A node can grant small targeted modifiers when the decker reaches it. Keep value
 ```
 
 Supported fields are `name`, `reason`, `diceBonus`, `targetNumberModifier`, `requiredSuccessModifier`, and optional `appliesTo`. If `appliesTo` is omitted or empty, the advantage affects all tested rolls. The special test ID `threatCheckpoint` applies to IC checkpoint rolls.
+
+## Map navigation restrictions
+
+V2 supports optional per-node navigation metadata. This only affects Host-map click navigation; featured actions still work normally.
+
+Default behavior is backward-compatible: if `navigation` is omitted, previously visited nodes remain map-jumpable.
+
+```json
+{
+  "id": "black-stage-door",
+  "title": "Black Stage Door",
+  "kind": "security",
+  "description": "The stage door seals behind your icon.",
+  "navigation": {
+    "allowMapJumpFrom": false,
+    "mapJumpDisabledReason": "The black stage door seals behind you; use a featured action to retreat."
+  },
+  "choices": []
+}
+```
+
+Supported `navigation` fields:
+
+- `allowMapJumpTo: false` disables map-click re-entry to this node after it has been visited.
+- `allowMapJumpFrom: false` disables all map-click backtracking while the decker is currently in this node.
+- `mapJumpRequiresNoThreats: true` disables relevant map jumps while an IC checkpoint is pending or active pressure exists.
+- `mapJumpMaxAlert: "normal" | "passive" | "active" | "shutdown"` disables relevant map jumps when the current alert state is higher than that value.
+- `mapJumpDisabledReason` sets the label shown on disabled visited map nodes.
+
+Use these fields for sealed rooms, one-way UV seams, host segments that collapse behind the decker, or places where backtracking should only happen through explicit featured actions.
 
 ## Wiki update workflow
 
